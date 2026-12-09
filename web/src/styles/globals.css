@@ -1,0 +1,463 @@
+@import "tailwindcss";
+
+/* ---------- 设计变量：浅色 / 深色共用同一套语义名 ---------- */
+:root {
+  --bg: #faf9f6;
+  --surface: #ffffff;
+  --surface-2: #f1eee7;
+  --text: #1c1c1c;
+  --text-dim: #6b6b6b;
+  --line: #e5e2db;
+  --accent: #b4552f;
+  --accent-soft: rgba(180, 85, 47, 0.1);
+  --accent-contrast: #fffaf6;
+  --user-bubble: #eeeae2;
+  --sidebar: #f5f2ec;
+  /* 氛围光：比 accent-soft 更实一点，模糊之后才看得见 */
+  --ambience: rgba(190, 118, 74, 0.2);
+  --overlay: rgba(28, 28, 28, 0.32);
+  --font-sans-stack:
+    -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+    "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+  --font-serif-stack: "Songti SC", "STSong", "SimSun", "Noto Serif SC", serif;
+  color-scheme: light;
+}
+
+html[data-theme="dark"] {
+  --bg: #0f0f10;
+  --surface: #1a1a1b;
+  --surface-2: #232324;
+  --text: #ececec;
+  --text-dim: #9b9b9b;
+  --line: #2c2c2e;
+  --accent: #e08a63;
+  --accent-soft: rgba(224, 138, 99, 0.14);
+  --accent-contrast: #1a120e;
+  --user-bubble: #262628;
+  --sidebar: #151516;
+  --ambience: rgba(224, 138, 99, 0.16);
+  --overlay: rgba(0, 0, 0, 0.55);
+  color-scheme: dark;
+}
+
+/* 把语义变量映射成 Tailwind 工具类：bg-surface、text-ink、border-line 等 */
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-ink: var(--text);
+  --color-dim: var(--text-dim);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-contrast: var(--accent-contrast);
+  --color-user-bubble: var(--user-bubble);
+  --color-sidebar: var(--sidebar);
+  --font-sans: var(--font-sans-stack);
+  --font-serif: var(--font-serif-stack);
+}
+
+/* ---------- 基础样式 ---------- */
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+html {
+  background: var(--bg);
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans-stack);
+  font-size: 15px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+/* 统一焦点样式：键盘操作时仍可见，但不再用品牌色画大框。
+   输入类控件本身有边框，叠加橙色轮廓会在框里再画一个很重的方框，所以直接不画。 */
+:focus-visible {
+  outline: 1px solid var(--line);
+  outline-offset: 1px;
+}
+
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: none;
+}
+
+/* 细滚动条，避免打断安静的阅读感 */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--line);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* 流式输出时给滚动条预留空间，避免内容增长导致横向抖动 */
+.chat-scroll {
+  scrollbar-gutter: stable;
+}
+
+/* 主题切换时让颜色平滑过渡；首屏不加，避免页面打开时闪一下 */
+html.theme-anim,
+html.theme-anim *,
+html.theme-anim *::before,
+html.theme-anim *::after {
+  transition:
+    background-color 240ms ease,
+    border-color 240ms ease,
+    color 240ms ease;
+}
+
+/* ---------- 动画 ---------- */
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes scale-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97) translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes slide-in-left {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes blink-cursor {
+  0%,
+  45% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes breathe {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.animate-fade-in {
+  animation: fade-in 260ms ease both;
+}
+
+.animate-fade-up {
+  animation: fade-up 360ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+.animate-scale-in {
+  animation: scale-in 280ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+.animate-slide-in-left {
+  animation: slide-in-left 280ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+.animate-blink {
+  animation: blink-cursor 1s steps(1, end) infinite;
+}
+
+.animate-breathe {
+  animation: breathe 1.8s ease-in-out infinite;
+}
+
+/* ---------- Markdown 正文 ---------- */
+/*
+ * 渲染器（lib/markdown.ts）只输出语义标签，样式全在这里。
+ * 用 .md-body 包一层而不是给每个标签写 class：正文来自作者输入，
+ * 不可能要求作者记住我们的 class 名。
+ */
+.md-body {
+  line-height: 1.9;
+  word-break: break-word;
+}
+
+.md-body > :first-child {
+  margin-top: 0;
+}
+
+.md-body > :last-child {
+  margin-bottom: 0;
+}
+
+.md-body p {
+  margin: 0;
+}
+
+.md-body p + p,
+.md-body p + ul,
+.md-body p + ol,
+.md-body p + blockquote,
+.md-body p + pre,
+.md-body ul + p,
+.md-body ol + p,
+.md-body blockquote + p,
+.md-body pre + p {
+  margin-top: 0.95em;
+}
+
+.md-body h2,
+.md-body h3,
+.md-body h4,
+.md-body h5 {
+  margin: 1.6em 0 0.55em;
+  font-family: var(--font-serif-stack);
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.md-body h2 {
+  font-size: 1.34em;
+}
+
+.md-body h3 {
+  font-size: 1.16em;
+}
+
+.md-body h4,
+.md-body h5 {
+  font-size: 1.02em;
+}
+
+.md-body ul,
+.md-body ol {
+  margin: 0.85em 0;
+  padding-left: 1.35em;
+}
+
+.md-body ul {
+  list-style: disc;
+}
+
+.md-body ol {
+  list-style: decimal;
+}
+
+.md-body li {
+  margin: 0.32em 0;
+  padding-left: 0.15em;
+}
+
+.md-body li::marker {
+  color: var(--text-dim);
+}
+
+.md-body blockquote {
+  margin: 1.1em 0;
+  padding: 0.1em 0 0.1em 1em;
+  border-left: 2px solid var(--line);
+  color: var(--text-dim);
+}
+
+.md-body code {
+  padding: 0.12em 0.38em;
+  border-radius: 4px;
+  background: var(--surface-2);
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace;
+  font-size: 0.88em;
+}
+
+.md-body pre {
+  margin: 1.05em 0;
+  padding: 0.9em 1em;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-2);
+  line-height: 1.7;
+}
+
+.md-body pre code {
+  padding: 0;
+  background: none;
+  font-size: 0.86em;
+}
+
+.md-body a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  text-decoration-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  transition: text-decoration-color 160ms ease;
+}
+
+.md-body a:hover {
+  text-decoration-color: var(--accent);
+}
+
+.md-body strong {
+  font-weight: 600;
+}
+
+.md-body hr {
+  margin: 1.9em 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+
+/* 回答里的「出自哪条内容」上标：不打断阅读，但指得出处 */
+.md-body .md-cite {
+  margin-left: 2px;
+  color: var(--accent);
+  font-size: 0.68em;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+/* 流式输出时的光标：贴在最后一个字后面 */
+.md-cursor {
+  display: inline-block;
+  width: 2px;
+  height: 1.05em;
+  margin-left: 2px;
+  border-radius: 999px;
+  background: var(--accent);
+  vertical-align: -0.16em;
+  animation: blink-cursor 1s steps(1, end) infinite;
+}
+
+/* 对话里的正文更紧凑：回答通常只有几段，不该像文章一样铺开 */
+.md-body-chat p + p,
+.md-body-chat p + ul,
+.md-body-chat p + ol {
+  margin-top: 0.75em;
+}
+
+.md-body-chat ul,
+.md-body-chat ol {
+  margin: 0.6em 0;
+}
+
+/* ---------- 全站氛围层 ---------- */
+/*
+ * 背景属于外壳，不属于某一个页面。
+ * 以前那团暖光写在空状态里，一开始对话就跟着淡出，三个栏目看起来像三个网站。
+ * 现在它按栏目换位置：切页面时外壳不动，光只是挪了一下。
+ */
+.ambience {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.ambience-glow {
+  position: absolute;
+  border-radius: 9999px;
+  background: var(--ambience);
+  filter: blur(110px);
+}
+
+/* 深色下同样的透明度更扎眼，多糊一点，让边界彻底化开 */
+html[data-theme="dark"] .ambience-glow {
+  filter: blur(125px);
+}
+
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* 换栏目时只让内容层淡入：外壳不重建，切换才像"换内容"而不是"换网站" */
+.animate-page-enter {
+  animation: page-enter 260ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+/* 尊重系统的“减少动态效果”设置 */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
+}
