@@ -1,0 +1,30 @@
+# 依赖
+node_modules/
+web/node_modules/
+server/node_modules/
+
+# 构建产物
+web/dist/
+
+# 运行时数据（上传文件、内容库、日志、备份）
+data/
+
+# 本地配置（含后台密码与模型 key）
+.env
+.env.local
+
+# 版本快照 / 打包产物
+snapshots/
+版本/
+release/
+*.zip
+
+# 证书与密钥（正常都在 data/ 下，这里再兜一层）
+*.pem
+*.enc
+*.bak
+
+# 杂项
+*.log
+.DS_Store
+tmp-test/
