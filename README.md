@@ -43,6 +43,15 @@ AI 用作者自己的口吻回答，答到作品时把作品卡片递出来—�
 
 ---
 
+## 🆕 更新摘要
+
+| 版本 | 日期 | 变化 |
+|---|---|---|
+| **v1.6.0** | 2026-12-09 | 留言板 · 关于页面 · RSS / sitemap / robots · 后台换站点图标 · 内容一键 AI 起草 · `SITE_ORIGIN` 统一对外地址 |
+| v1.3.5 | 2026-11-13 | 第一个 GitHub 源码包（不含数据；首次启动自动生成 24 位随机密码） |
+
+---
+
 ## ✨ 功能
 
 ### 访客侧
@@ -55,6 +64,10 @@ AI 用作者自己的口吻回答，答到作品时把作品卡片递出来—�
 | 依据溯源 | 回答下方折叠显示"这句话是从哪条内容来的"，**只给标题，不暴露原文** |
 | 常识标注 | 用到材料以外的知识时标注「本回复含 AI 常识补充，非本人经历」，不冒充本人经历 |
 | 内容库 | `/contents` 独立页面，支持搜索 + 类型筛选；每项有独立详情页 `/p/:id`，给不喜欢聊天的人 |
+| 留言板 | `/guestbook` 匿名留言 + 按楼回复，可点赞、被置顶、看浏览量；**不用登录，也不引第三方评论脚本** |
+| 关于页面 | `/about` 一页式自我介绍，文案在后台「设置 → 关于页」里改 |
+| RSS 订阅 | `/rss.xml`（`/feed.xml` 指向同一份），只放摘要不放全文；另有 `/sitemap.xml` 与 `/robots.txt` |
+| 站点图标 | 后台换一张图，浏览器标签页图标 + 侧边栏 / 回答 / 后台头像同时换掉 |
 | 分享链接 | `/?q=问题` 直接带着问题进站，适合贴到别处 |
 | 主题 | 深浅色切换，跟随系统 / 手动覆盖，**首帧就对，不闪白** |
 
@@ -63,9 +76,10 @@ AI 用作者自己的口吻回答，答到作品时把作品卡片递出来—�
 | 模块 | 能力 |
 |---|---|
 | **蒸馏** | 上传资料 → AI 提炼事实词条 → 12 维度出题 → 逐题作答 → 生成人设卡 |
-| **内容管理** | 统一上传窗口，6 种类型（程序 / 文章 / 视频 / 音乐 / 图片 / 其他），字段随类型自动变化 |
+| **内容管理** | 统一上传窗口，6 种类型（程序 / 文章 / 视频 / 音乐 / 图片 / 其他），字段随类型自动变化；写不动就让 AI 读附件起草标题、简介、正文 |
+| **留言管理** | 未读角标、置顶 / 隐藏 / 删除、以博主身份回复；昵称与联系方式只在这里可见 |
 | **概览** | 内容规模、回收站、备份数量、模型状态一屏看完 |
-| **设置** | 站点文案、推荐问句、模型服务、密码修改 |
+| **设置** | 站点文案、关于页、站点图标、推荐问句、模型服务、密码修改 |
 
 蒸馏这块的几个设计取舍：
 
@@ -79,6 +93,8 @@ AI 用作者自己的口吻回答，答到作品时把作品卡片递出来—�
 - **单进程**：Node 同时提供 API、静态资源和 HTTPS，不需要 nginx / pm2 / docker。
 - **首屏真值直出**：站点文案由服务端序列化进 HTML，第一帧就是真数据，省掉一次 `/api/profile` 往返。
 - **模块边界清晰**：`services` 管业务、`routes` 管协议、`lib` 管纯函数，改一处不牵动全身。
+- **SEO 与订阅由服务端直接生成**：`sitemap.xml`、`robots.txt`、`rss.xml` 都读库拼 XML，爬虫不执行 JS 也能拿到完整内容。
+- **对外地址只有一处决定**：`SITE_ORIGIN` 配了就用它，没配才看请求头；canonical、分享预览、sitemap、RSS 全走同一个函数，反代后不会拼出 `http://` 死链。
 
 ---
 
@@ -114,12 +130,16 @@ npm run build
 npm start
 ```
 
+Linux / macOS 也可以直接用 `./start.sh`，做的是同一串事。
+
 打开：
 
 | 地址 | 说明 |
 |---|---|
 | `http://localhost:8787/` | 访客首页 |
 | `http://localhost:8787/contents` | 公开内容库 |
+| `http://localhost:8787/guestbook` | 留言板 |
+| `http://localhost:8787/about` | 关于页面 |
 | `http://localhost:8787/admin` | 后台（密码见启动日志或 `.env`） |
 
 > **首次启动**：没有配 `ADMIN_PASSWORD` 时会自动生成一个 24 位随机密码，打印在控制台并写回 `.env`。不会出现"装完就是一个固定默认密码"这种事。
@@ -138,6 +158,7 @@ npm start
 | `SESSION_DAYS` | `7` | 登录有效期 |
 | `PORT` | `8787` | 监听端口 |
 | `BIND_HOST` | `127.0.0.1` | 监听地址。公网部署请配 HTTPS 后按需放开 |
+| `SITE_ORIGIN` | 空 | 站点对外的绝对地址，如 `https://www.example.com`。留空则按请求 Host 推断；sitemap / RSS / canonical / 分享预览里的链接都用它拼 |
 | `MAX_UPLOAD_MB` | `100` | 单文件上传上限 |
 | `LLM_BASE_URL` | `https://api.deepseek.com` | 任意 OpenAI 兼容端点 |
 | `LLM_MODEL` | `deepseek-flash` | 模型名 |
@@ -162,9 +183,9 @@ npm start
 ┌─────────────────────────────────▼─────────────────────────────────┐
 │  Node（Express 4，单进程，自带 HTTPS）                            │
 │                                                                   │
-│   routes/         协议层   auth · chat · public · admin-*         │
-│   services/       业务层   chat · retrieval · distill · persona   │
-│   lib/            纯函数   password · secret-box · url-guard      │
+│   routes/         协议   auth · chat · public · seo · guestbook   │
+│   services/       业务   chat · retrieval · distill · guestbook   │
+│   lib/            纯函数   password · secret-box · site-origin    │
 │   repositories/   仓储     db（读缓存 + 原子写 + 备份）           │
 └─────────────────────────────────┬─────────────────────────────────┘
                                   │
@@ -180,25 +201,28 @@ npm start
 ```
 .
 ├── server/                 后端
-│   ├── index.js            入口：安全头 → 路由 → 静态资源 → SPA 回落
+│   ├── index.js            入口：安全头 → SEO 路由 → API → 静态资源 → SPA 回落
 │   ├── config.js           所有路径与配置的唯一来源
-│   ├── routes/             auth · chat · public · admin-*
-│   ├── services/           chat、retrieval、distill、persona
-│   ├── lib/                tls、secret-box、password-policy、url-guard、security-log…
+│   ├── routes/             auth · chat · public · seo · guestbook · admin-*
+│   ├── services/           chat、retrieval、distill、persona、guestbook
+│   ├── lib/                tls、secret-box、url-guard、site-origin、page-context、app-log…
 │   ├── parsers/            material-parser：pdf / docx / txt / md
 │   ├── middleware/         错误处理、限流、安全头、上传
-│   └── repositories/       db（原子 JSON）、contents
+│   └── repositories/       db（原子 JSON）、contents、guestbook
 ├── web/                    前端
 │   └── src/
-│       ├── pages/          PublicChat / PublicContents / PublicContent / admin/*
-│       ├── components/     chat · cards · layout · admin/distill · ui
-│       └── lib/            api、ProfileProvider、content-kinds
+│       ├── pages/          PublicChat / PublicContents / PublicContent / PublicGuestbook / PublicAbout / admin/*
+│       ├── components/     chat · cards · layout · guestbook · admin/distill · ui
+│       └── lib/            api、ProfileProvider、content-kinds、markdown
 ├── data/                   运行时数据（不进 git）
-├── scripts/snapshot.ps1    打版本包
 ├── start.bat               Windows 一键启动
+├── start.sh                Linux / macOS 一键启动
 ├── TECHNICAL.md            技术文档：架构、数据模型、接口、变更记录、ADR
-└── HANDOFF.md              交接文档：需求真相、代码地图、部署、改代码硬规则
+├── HANDOFF.md              交接文档：需求真相、代码地图、部署、改代码硬规则
+└── README.md               你正在看的这份
 ```
+
+> 上面只标了主干。`seo`（sitemap / rss / robots）和 `guestbook` 两组路由、`lib/` 里的 `site-origin` / `page-context` / `app-log`，都是 v1.6.0 加的，完整清单见 `TECHNICAL.md` §4。
 
 ### 一次对话的完整链路
 
@@ -257,6 +281,8 @@ flowchart TD
 | 响应头 | CSP、HSTS、`X-Content-Type-Options`、`Referrer-Policy` |
 | 额度 | 全站 / 单 IP / 后台 AI 三档每日上限，防刷爆账单 |
 | 审计 | 登录成功与失败都写 `data/logs/security.log`；错误信息对外脱敏 |
+| 留言板防刷 | 蜜罐字段 + 提交耗时下限（少于 2.5 秒判为机器）+ 昵称禁放链接；留言 3 次/时、回复 10 次/时、点赞 120 次/分 |
+| 留言隐私 | 联系方式只进后台，访客侧看不到；"本人"标识用 `sha256(IP)` 前 16 位算，公开数据里没有原始 IP |
 
 > 这不是"安全产品"，是一个认真对待了安全边界的个人项目。生产部署前请自行审视 `TECHNICAL.md` §7 与实际暴露面。
 
@@ -274,6 +300,14 @@ data/certs/privkey.pem      ← 对应私钥
 ```
 
 启动日志会打印协议、证书域名和剩余天数；证书与私钥不匹配时自动退回 HTTP 并告警。
+
+然后用 `SITE_ORIGIN` 把对外域名声明一次：
+
+```ini
+SITE_ORIGIN=https://www.example.com
+```
+
+这一步不用改代码，但它决定了 sitemap、RSS、canonical 和分享预览里写出来的链接。不配的话也能跑——会按请求的 Host 和 `X-Forwarded-Proto` 推断——只是反代链路上容易拼错协议，爬虫抓到 `http://` 或 `127.0.0.1` 的死链。**配了就以配置为准，不再看请求头。**
 
 用其他位置也行：
 
@@ -317,7 +351,7 @@ sudo systemctl enable --now chat-blog
 
 | 文件 | 内容 |
 |---|---|
-| [TECHNICAL.md](./TECHNICAL.md) | 技术文档：数据模型、接口协议、输出格式、变更记录、54 条 ADR、版本表 |
+| [TECHNICAL.md](./TECHNICAL.md) | 技术文档：数据模型、接口协议、输出格式、变更记录、59 条 ADR、版本表 |
 | [HANDOFF.md](./HANDOFF.md) | 交接文档：需求演变真相、代码地图、核心链路、部署步骤、改代码硬规则、排错速查 |
 
 两份文档都是**给 AI 看也能看懂**的写法：每条决策都记了「改了什么 / 达到什么目的 / 为什么要改」，方便换个人或换个模型接手。
@@ -355,6 +389,12 @@ sudo systemctl enable --now chat-blog
 <summary><b>答错了 / 编造了怎么办？</b></summary>
 
 三条防线：① 提示词要求"材料里没有就说记不清"；② 回答下方「依据」能点开看它引用了哪几条；③ 用到材料外的知识会明确标注「含 AI 常识补充」。**发现编造就补词条**——这是这个系统越用越准的方式。
+</details>
+
+<details>
+<summary><b>留言板为什么不用第三方评论？</b></summary>
+
+第三方评论要嵌 iframe 或外部脚本，会撞上本站的 CSP，也会把访客 IP 交给别人。这里用「一张表 + 几个接口」自己实现：匿名留言、按楼回复、点赞、置顶、隐藏，个人站够用，数据也仍在自己的 `db.json` 里。
 </details>
 
 ---
